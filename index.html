@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncNote</title>
+    <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css" />
+    <style>
+        :root {
+            --background: hsl(0, 0%, 100%);
+            --foreground: hsl(222, 47%, 11%);
+            --card: hsl(0, 0%, 100%);
+            --card-foreground: hsl(222, 47%, 11%);
+            --muted: hsl(210, 40%, 96.1%);
+            --muted-foreground: hsl(215, 20%, 65%);
+            --primary: hsl(221, 83%, 53%);
+            --primary-foreground: hsl(210, 40%, 98%);
+            --secondary: hsl(210, 40%, 96.1%);
+            --secondary-foreground: hsl(222, 47%, 11%);
+            --border: hsl(214, 32%, 91%);
+            --input: hsl(214, 32%, 91%);
+            --ring: hsl(221, 83%, 53%);
+            --radius: 0.5rem;
+            --font-sans: 'Noto Sans JP', sans-serif
+        }
+
+        .dark {
+            --background: hsl(222, 47%, 11%);
+            --foreground: hsl(210, 40%, 98%);
+            --card: hsl(222, 47%, 11%);
+            --card-foreground: hsl(210, 40%, 98%);
+            --muted: hsl(217, 33%, 17%);
+            --muted-foreground: hsl(215, 20%, 65%);
+            --primary: hsl(210, 40%, 98%);
+            --primary-foreground: hsl(222, 47%, 11%);
+            --secondary: hsl(217, 33%, 17%);
+            --secondary-foreground: hsl(210, 40%, 98%);
+            --border: hsl(217, 33%, 17%);
+            --input: hsl(217, 33%, 17%)
+        }
+
+        .dark .toastui-editor-defaultUI {
+            border-color: var(--border)
+        }
+
+        .dark .toastui-editor-defaultUI-toolbar,
+        .dark .toastui-editor-md-tab-container {
+            background-color: var(--secondary);
+            border-bottom-color: var(--border)
+        }
+
+        .dark .toastui-editor-toolbar-icons,
+        .dark .toastui-editor-md-tab-item button {
+            color: var(--muted-foreground)
+        }
+
+        .dark .toastui-editor-toolbar-icons:hover,
+        .dark .toastui-editor-md-tab-item button:hover {
+            background-color: var(--muted)
+        }
+
+        .dark .toastui-editor-md-tab-item.active button {
+            color: var(--primary)
+        }
+
+        .dark .toastui-editor,
+        .dark .toastui-editor-ww-container {
+            background-color: var(--background)
+        }
+
+        .dark .toastui-editor-contents,
+        .dark .toastui-editor-md-preview,
+        .dark .ProseMirror,
+        .dark .toastui-editor-contents p {
+            color: var(--foreground)
+        }
+
+        .dark .toastui-editor-md-container,
+        .dark .toastui-editor-ww-container {
+            border-color: var(--border)
+        }
+
+        .dark pre {
+            background-color: var(--muted) !important;
+            color: var(--foreground) !important
+        }
+
+        .dark pre code {
+            color: var(--foreground) !important
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--background);
+            color: var(--foreground);
+            line-height: 1.6;
+            transition: background-color .2s, color .2s
+        }
+
+        .app-layout {
+            display: flex;
+            height: 100vh
+        }
+
+        .sidebar {
+            width: 280px;
+            background-color: var(--secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: margin-left .3s ease;
+            z-index: 101
+        }
+
+        .sidebar-header {
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-size: 1.25rem;
+            font-weight: 600
+        }
+
+        .sidebar-actions {
+            padding: 1rem
+        }
+
+        .project-list {
+            flex-grow: 1;
+            overflow-y: auto
+        }
+
+        .project-item {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            position: relative
+        }
+
+        .project-item-main {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            padding: .75rem 1.5rem;
+            border-left: 3px solid transparent
+        }
+
+        .project-item:hover .project-item-main {
+            background-color: var(--muted)
+        }
+
+        .project-item.active .project-item-main {
+            background-color: var(--primary);
+            color: var(--primary-foreground);
+            border-left-color: var(--primary)
+        }
+
+        .project-title-wrapper {
+            flex-grow: 1;
+            overflow: hidden
+        }
+
+        .project-title {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block
+        }
+
+        .project-rename-input {
+            width: 100%;
+            padding: 2px 4px;
+            border-radius: 4px;
+            border: 1px solid var(--ring);
+            background-color: var(--background);
+            color: var(--foreground)
+        }
+
+        .project-options-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--muted-foreground);
+            padding: .5rem;
+            border-radius: 50%;
+            display: none;
+            margin-left: auto;
+            flex-shrink: 0
+        }
+
+        .project-item:hover .project-options-btn,
+        .project-item.active .project-options-btn {
+            display: inline-flex
+        }
+
+        .project-item.active .project-options-btn {
+            color: var(--primary-foreground)
+        }
+
+        .project-options-btn:hover {
+            background-color: rgba(0, 0, 0, 0.1)
+        }
+
+        .project-options-menu {
+            display: none;
+            position: absolute;
+            right: 1rem;
+            top: 2.5rem;
+            z-index: 10;
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 0.5rem;
+            min-width: 150px
+        }
+
+        .project-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 0.5rem;
+            text-align: left;
+            cursor: pointer;
+            border-radius: 4px;
+            color: var(--foreground);
+            font-size: 0.875rem
+        }
+
+        .project-menu-item:hover {
+            background-color: var(--secondary)
+        }
+
+        .project-menu-item.delete {
+            color: hsl(0, 72%, 51%)
+        }
+
+        .project-menu-item.delete:hover {
+            background-color: hsl(0, 72%, 95%)
+        }
+
+        .dark .project-menu-item.delete:hover {
+            background-color: hsl(0, 30%, 20%)
+        }
+
+        .main-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: .75rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem
+        }
+
+        #current-note-title {
+            font-weight: 500
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem
+        }
+
+        .main-content {
+            flex-grow: 1;
+            overflow: hidden;
+            position: relative
+        }
+
+        #editor-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius);
+            font-size: .875rem;
+            font-weight: 500;
+            padding: .5rem 1rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all .2s
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--primary-foreground)
+        }
+
+        .btn-primary:hover {
+            opacity: .9
+        }
+
+        .btn-ghost {
+            background-color: transparent;
+            color: var(--foreground)
+        }
+
+        .btn-ghost:hover {
+            background-color: var(--secondary)
+        }
+
+        .btn-danger {
+            background-color: hsl(0, 84%, 60%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: hsl(0, 84%, 50%)
+        }
+
+        .icon-btn {
+            padding: .5rem
+        }
+
+        .dropdown {
+            position: relative
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: var(--card);
+            min-width: 180px;
+            box-shadow: 0 8px 16px 0 rgba(0, 0, 0, .1);
+            z-index: 1;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: .5rem;
+            margin-top: .5rem
+        }
+
+        .dropdown-content.show {
+            display: block
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--foreground);
+            padding: .5rem .75rem;
+            text-align: left;
+            border-radius: calc(var(--radius) - 2px);
+            cursor: pointer;
+            font-size: .875rem
+        }
+
+        .dropdown-item:hover {
+            background-color: var(--secondary)
+        }
+
+        .mobile-menu-btn {
+            display: none
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, .5);
+            z-index: 100
+        }
+
+        @media (max-width:768px) {
+            .sidebar {
+                position: fixed;
+                height: 100%;
+                margin-left: -280px
+            }
+
+            .sidebar.open {
+                margin-left: 0
+            }
+
+            .sidebar-overlay.open {
+                display: block
+            }
+
+            .mobile-menu-btn {
+                display: inline-flex
+            }
+        }
+
+        #share-btn.active {
+            background-color: #28a745;
+            border-color: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
+            }
+        }
+
+        .share-badge {
+            background-color: white;
+            color: #28a745;
+            border-radius: 50%;
+            width: 1.25em;
+            height: 1.25em;
+            font-size: 0.75rem;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            margin-left: 0.5rem;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--background);
+            color: var(--foreground);
+            padding: 2rem;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .modal-close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--muted-foreground);
+        }
+
+        .share-url-group {
+            display: flex;
+            margin-bottom: 1rem;
+        }
+
+        .share-url-input {
+            flex-grow: 1;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius) 0 0 var(--radius);
+            background-color: var(--secondary);
+            color: var(--foreground);
+        }
+
+        .copy-url-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            border-left: none;
+            background-color: var(--secondary);
+            cursor: pointer;
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+
+        #qr-code-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 1.5rem 0;
+            background-color: white;
+            padding: 1rem;
+            border-radius: var(--radius);
+            min-height: 150px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        xmlns="http://www.w3.org/2000/svg" class="text-primary">
+                        <path
+                            d="M12.622 3.192a3.803 3.803 0 0 0-1.244 0L4.54 6.342a3.803 3.803 0 0 0-1.928 3.32v6.676c0 1.41 0.772 2.714 1.928 3.32l6.838 3.15c0.413 0.19 0.86 0.19 1.272 0l6.838-3.15c1.156-0.606 1.928-1.91 1.928-3.32V9.662a3.803 3.803 0 0 0-1.928-3.32L12.622 3.192z"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        </path>
+                        <path d="M10.035 8.22L7.5 12l2.535 3.78" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round"></path>
+                        <path d="M13.965 15.78L16.5 12l-2.535-3.78" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg><span>SyncNote</span></div>
+            </div>
+            <div class="sidebar-actions"><button id="new-note-btn" class="btn btn-secondary" style="width: 100%;"><i
+                        data-lucide="plus" style="margin-right: 0.5rem; width: 1rem; height: 1rem;"></i>新しいノート</button>
+            </div>
+            <nav class="project-list" id="project-list"></nav>
+        </aside>
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <div class="main-container">
+            <header class="header">
+                <div class="header-left">
+                    <button class="btn btn-ghost icon-btn mobile-menu-btn" id="mobile-menu-btn"><i
+                            data-lucide="menu"></i></button>
+                    <span id="current-note-title"></span>
+                </div>
+                <div class="actions">
+                    <button id="theme-toggle" class="btn btn-ghost icon-btn" title="Toggle Theme"><i
+                            data-lucide="sun"></i><i data-lucide="moon" style="display:none;"></i></button>
+                    <button id="share-btn" class="btn btn-primary"><i data-lucide="share-2"
+                            style="margin-right:0.5rem; width:1rem;"></i><span>共有</span></button>
+                    <div class="dropdown">
+                        <button id="more-actions-btn" class="btn btn-ghost icon-btn" title="More Actions"><i
+                                data-lucide="more-vertical"></i></button>
+                        <div id="dropdown-menu" class="dropdown-content"><button id="export-pdf-btn"
+                                class="dropdown-item"><i data-lucide="file-down"
+                                    style="width:1rem;"></i><span>PDF形式で書き出し</span></button></div>
+                    </div>
+                </div>
+            </header>
+            <main class="main-content">
+                <div id="editor-container"></div>
+            </main>
+        </div>
+    </div>
+    <div class="modal-overlay" id="share-modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">ノートを共有</h2><button class="modal-close-btn" id="modal-close-btn">&times;</button>
+            </div>
+            <div>
+                <p>このURLを共有すると、他のユーザーがリアルタイムで共同編集に参加できます。</p>
+                <div class="share-url-group"><input type="text" id="share-url-input" readonly><button id="copy-url-btn"
+                        class="btn"><i data-lucide="copy" style="width:1rem"></i></button></div>
+                <div id="qr-code-container"></div>
+            </div>
+            <div id="connections-list">
+                <h3>接続中のユーザー: <span id="connection-count">0</span></h3>
+            </div>
+            <div class="modal-footer"><button class="btn btn-danger" id="stop-sharing-btn">共有を停止</button></div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const DB_NAME = 'SyncNoteDB', DB_VERSION = 2;
+            const NOTE_STORE = 'notes', IMAGE_STORE = 'images';
+            let db, notes = [], currentNoteId = null, saveTimeout, tuiEditor;
+            let peer, connections = {}, isHost = false, isUpdatingEditor = false;
+
+            const shareBtn = document.getElementById('share-btn');
+            const projectList = document.getElementById('project-list');
+            const currentNoteTitle = document.getElementById('current-note-title');
+            const shareModalOverlay = document.getElementById('share-modal-overlay');
+            const shareUrlInput = document.getElementById('share-url-input');
+            const qrCodeContainer = document.getElementById('qr-code-container');
+
+            const toBase64 = file => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+
+            function initializeEditor(initialContent = '') {
+                if (tuiEditor) tuiEditor.destroy();
+                const previewStyle = window.innerWidth > 768 ? 'vertical' : 'tab';
+                tuiEditor = new toastui.Editor({
+                    el: document.querySelector('#editor-container'), height: '100%',
+                    initialEditType: 'markdown', previewStyle: previewStyle,
+                    hideModeSwitch: true, initialValue: initialContent, autofocus: true,
+                    events: {
+                        // --- 修正箇所：共同編集のロジックを修正 ---
+                        change: () => {
+                            if (isUpdatingEditor) return;
+                            scheduleSave();
+                            if (peer) {
+                                const data = { type: 'sync', content: tuiEditor.getMarkdown() };
+                                if (isHost) {
+                                    // ホストは全員にブロードキャスト
+                                    broadcastData(data);
+                                } else {
+                                    // ゲストはホストにのみ送信
+                                    sendDataToHost(data);
+                                }
+                            }
+                        }
+                        // --- 修正ここまで ---
+                    },
+                    hooks: {
+                        addImageBlobHook: async (blob, callback) => {
+                            const imageId = `img_${Date.now()}`;
+                            const imageData = await toBase64(blob);
+                            await dbManager.putImage({ id: imageId, data: imageData });
+                            const data = { type: 'image_data', id: imageId, data: imageData };
+
+                            // --- 修正箇所：画像の送信ロジックも修正 ---
+                            if (peer) {
+                                if (isHost) {
+                                    broadcastData(data);
+                                } else {
+                                    sendDataToHost(data);
+                                }
+                            }
+                            // --- 修正ここまで ---
+
+                            const customUrl = `syncnote://images/${imageId}`;
+                            callback(customUrl, blob.name || 'image');
+                            return false;
+                        }
+                    },
+                    customHTMLRenderer: {
+                        image(node, context) {
+                            const { origin, entering } = context;
+                            const result = origin();
+                            if (entering && node.destination.startsWith('syncnote://')) {
+                                const imageId = node.destination.split('/').pop();
+                                dbManager.getImage(imageId).then(image => {
+                                    if (image) {
+                                        const imgEl = document.querySelector(`img[src="${node.destination}"]`);
+                                        if (imgEl) imgEl.src = image.data;
+                                    }
+                                });
+                            }
+                            return result;
+                        },
+                    },
+                });
+            }
+
+            function initDB() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    request.onerror = () => reject("DB Error");
+                    request.onsuccess = e => { db = e.target.result; resolve(db); };
+                    request.onupgradeneeded = e => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(NOTE_STORE)) {
+                            db.createObjectStore(NOTE_STORE, { keyPath: 'id' });
+                        }
+                        if (!db.objectStoreNames.contains(IMAGE_STORE)) {
+                            db.createObjectStore(IMAGE_STORE, { keyPath: 'id' });
+                        }
+                    };
+                });
+            }
+            const dbManager = {
+                getAllNotes: () => new Promise(r => { db.transaction([NOTE_STORE]).objectStore(NOTE_STORE).getAll().onsuccess = e => r(e.target.result) }),
+                putNote: note => new Promise(r => { db.transaction([NOTE_STORE], 'readwrite').objectStore(NOTE_STORE).put(note).onsuccess = e => r(e.target.result) }),
+                deleteNote: id => new Promise(r => { db.transaction([NOTE_STORE], 'readwrite').objectStore(NOTE_STORE).delete(id).onsuccess = () => r() }),
+                getImage: id => new Promise(r => { db.transaction([IMAGE_STORE]).objectStore(IMAGE_STORE).get(id).onsuccess = e => r(e.target.result) }),
+                putImage: image => new Promise(r => { db.transaction([IMAGE_STORE], 'readwrite').objectStore(IMAGE_STORE).put(image).onsuccess = e => r(e.target.result) }),
+            };
+
+            function handleReceivedData(data, fromPeer) {
+                if (data.type === 'initial') {
+                    isUpdatingEditor = true;
+                    switchNote(data.noteId, data.content);
+                    setTimeout(() => { isUpdatingEditor = false; }, 50);
+                } else if (data.type === 'sync') {
+                    if (tuiEditor.getMarkdown() !== data.content) {
+                        isUpdatingEditor = true;
+                        const scroll = tuiEditor.getScrollTop();
+                        tuiEditor.setMarkdown(data.content, false);
+                        tuiEditor.setScrollTop(scroll);
+                        setTimeout(() => { isUpdatingEditor = false; }, 50);
+                    }
+                    if (isHost) broadcastData(data, fromPeer);
+                } else if (data.type === 'image_data') {
+                    dbManager.putImage({ id: data.id, data: data.data }).then(() => {
+                        const imgEl = document.querySelector(`img[src="syncnote://images/${data.id}"]`);
+                        if (imgEl) imgEl.src = data.data;
+                    });
+                    if (isHost) broadcastData(data, fromPeer);
+                }
+            }
+
+            async function loadApp() {
+                await initDB();
+                notes = await dbManager.getAllNotes();
+                const isFirstVisit = !localStorage.getItem('syncnote_visited');
+                if (isFirstVisit) localStorage.setItem('syncnote_visited', 'true');
+                currentNoteId = localStorage.getItem('currentNoteId');
+                if (!notes.find(n => n.id === currentNoteId)) {
+                    currentNoteId = notes.length > 0 ? notes.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0].id : null;
+                }
+                if (notes.length === 0) {
+                    await createNewNote(isFirstVisit);
+                } else {
+                    const currentNote = notes.find(n => n.id === currentNoteId);
+                    initializeEditor(currentNote.content);
+                }
+                updateUIForCurrentNote();
+                initPeerSession();
+                applyTheme(localStorage.getItem('syncnote-theme') || 'light');
+            }
+
+            async function createNewNote(isFirstTime = false) {
+                let title, content;
+                if (isFirstTime) {
+                    title = "SyncNote へようこそ !";
+                    content = `# SyncNote へようこそ !\n\n## P2P共有\n共有ボタンからクラウドを使用せずに安全にノートを共有できます。\nクラウドではなく***P2P***という技術を使用するため第3者にデータが共有されることはありません。\n\n## 画像の挿入\nPCから画像をドラッグ＆ドロップすると、本文に画像を挿入できます。挿入された画像コードは自動で短縮され、他の参加者にもリアルタイムで共有されます。\n\n## 書き出し\n右上のMore Action（・・・）をタップして「PDF形式で書き出し」を選択するとPDFとして書き出せます。\n\n---\n\nこのノートは自由に編集・削除してください。\n左上の「新しいノート」ボタンから、あなたのノートを作成できます。`;
+                } else {
+                    title = `新しいノート ${notes.length + 1}`;
+                    content = `# 新しいノート\n\n`;
+                }
+                const newNote = { id: `note_${Date.now()}`, title: title, content: content, createdAt: new Date(), updatedAt: new Date() };
+                await dbManager.putNote(newNote);
+                notes.push(newNote);
+                if (!tuiEditor) {
+                    initializeEditor(newNote.content);
+                }
+                switchNote(newNote.id);
+            }
+
+            function switchNote(id, content = null) {
+                if (currentNoteId === id && content === null) return;
+                currentNoteId = id;
+                localStorage.setItem('currentNoteId', id);
+                const note = notes.find(n => n.id === id);
+                if (note && tuiEditor) {
+                    isUpdatingEditor = true;
+                    tuiEditor.setMarkdown(content ?? note.content, false);
+                    setTimeout(() => { isUpdatingEditor = false; }, 50);
+                }
+                updateUIForCurrentNote();
+            }
+
+            async function deleteNote(id) {
+                await dbManager.deleteNote(id);
+                notes = notes.filter(n => n.id !== id);
+                if (currentNoteId === id) {
+                    currentNoteId = notes.length > 0 ? notes.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0].id : null;
+                    localStorage.setItem('currentNoteId', currentNoteId);
+                    if (notes.length === 0) await createNewNote();
+                    else switchNote(currentNoteId);
+                }
+                updateUIForCurrentNote();
+            }
+
+            function initPeerSession() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const hostId = urlParams.get('peer');
+                if (hostId) {
+                    isHost = false;
+                    peer = new Peer();
+                    peer.on('open', id => {
+                        const conn = peer.connect(hostId);
+                        setupConnection(conn);
+                    });
+                } else {
+                    shareBtn.addEventListener('click', startHosting);
+                }
+            }
+
+            function startHosting() {
+                if (peer) return toggleModal(true);
+                isHost = true;
+                peer = new Peer();
+                peer.on('open', id => {
+                    const url = `${location.origin}${location.pathname}?peer=${id}`;
+                    shareUrlInput.value = url;
+                    generateQRCode(url);
+                    toggleModal(true);
+                    updateShareStatus();
+                    peer.on('connection', conn => {
+                        conn.on('open', () => {
+                            conn.send({
+                                type: 'initial',
+                                content: tuiEditor.getMarkdown(),
+                                noteId: currentNoteId
+                            });
+                            setupConnection(conn);
+                        });
+                    });
+                });
+            }
+
+            function setupConnection(conn) {
+                connections[conn.peer] = conn;
+                updateShareStatus();
+                conn.on('data', data => handleReceivedData(data, conn.peer));
+                conn.on('close', () => {
+                    delete connections[conn.peer];
+                    updateShareStatus();
+                });
+            }
+
+            // --- 修正箇所：新しい関数を追加 ---
+            function sendDataToHost(data) {
+                // ゲストはホストへの接続を一つだけ持つ
+                const hostConnection = Object.values(connections)[0];
+                if (hostConnection && hostConnection.open) {
+                    hostConnection.send(data);
+                }
+            }
+            // --- 修正ここまで ---
+
+            function broadcastData(data, fromPeer = null) {
+                if (!isHost) return;
+                Object.values(connections).forEach(conn => {
+                    if (conn.open && conn.peer !== fromPeer) {
+                        conn.send(data);
+                    }
+                });
+            }
+
+            function stopSharing() {
+                if (peer) {
+                    peer.destroy();
+                    peer = null;
+                }
+                isHost = false;
+                connections = {};
+                updateShareStatus();
+                toggleModal(false);
+                history.pushState(null, '', location.pathname);
+                shareBtn.removeEventListener('click', startHosting); // remove old listener to be safe
+                shareBtn.addEventListener('click', startHosting);
+            }
+
+            function updateShareStatus() {
+                const count = Object.keys(connections).length;
+                const connectionCountEl = document.getElementById('connection-count');
+                if (peer && !peer.destroyed) {
+                    shareBtn.classList.add('active');
+                    shareBtn.innerHTML = `<i data-lucide="share-2" style="margin-right:0.5rem;width:1rem;"></i>共有中<span class="share-badge">${isHost ? count + 1 : '✓'}</span>`;
+                    if (connectionCountEl) connectionCountEl.textContent = count;
+                } else {
+                    shareBtn.classList.remove('active');
+                    shareBtn.innerHTML = `<i data-lucide="share-2" style="margin-right:0.5rem;width:1rem;"></i>共有`;
+                    if (connectionCountEl) connectionCountEl.textContent = '0';
+                }
+                lucide.createIcons();
+            }
+
+            function generateQRCode(text) {
+                if (!qrCodeContainer) return;
+                qrCodeContainer.innerHTML = '';
+                const qr = qrcode(0, 'L');
+                qr.addData(text);
+                qr.make();
+                qrCodeContainer.innerHTML = qr.createImgTag(5, 8);
+            }
+
+            function toggleModal(show) {
+                if (shareModalOverlay) shareModalOverlay.classList.toggle('show', show);
+            }
+
+            function updateUIForCurrentNote() {
+                const note = notes.find(n => n.id === currentNoteId);
+                if (note && currentNoteTitle) {
+                    currentNoteTitle.textContent = note.title || '無題のノート';
+                }
+                renderProjectList();
+            }
+
+            function scheduleSave() {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(async () => {
+                    if (!currentNoteId || !tuiEditor) return;
+                    const noteIndex = notes.findIndex(n => n.id === currentNoteId);
+                    if (noteIndex > -1) {
+                        const content = tuiEditor.getMarkdown();
+                        const firstLine = content.split('\n')[0];
+                        const currentTitle = notes[noteIndex].title;
+                        if ((/^新しいノート \d+$/.test(currentTitle) || currentTitle === "無題のノート" || currentTitle === "SyncNote へようかも !") && firstLine.startsWith('# ')) {
+                            notes[noteIndex].title = firstLine.substring(2).trim() || '無題のノート';
+                        }
+                        notes[noteIndex].content = content;
+                        notes[noteIndex].updatedAt = new Date();
+                        await dbManager.putNote(notes[noteIndex]);
+                        updateUIForCurrentNote();
+                    }
+                }, 500);
+            }
+
+            function renderProjectList() {
+                if (!projectList) return;
+                projectList.innerHTML = '';
+                notes.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).forEach(note => {
+                    const item = document.createElement('div');
+                    item.className = 'project-item';
+                    item.dataset.id = note.id;
+                    if (note.id === currentNoteId) item.classList.add('active');
+                    item.innerHTML = `<div class="project-item-main"><div class="project-title-wrapper"><span class="project-title">${note.title || '無題のノート'}</span></div><button class="project-options-btn"><i data-lucide="more-horizontal" style="width:1rem;height:1rem;"></i></button></div><div class="project-options-menu" style="display:none;"><button class="project-menu-item" data-action="rename"><i data-lucide="pencil" style="width:1rem;height:1rem;"></i><span>名前を変更</span></button><button class="project-menu-item delete" data-action="delete"><i data-lucide="trash-2" style="width:1rem;height:1rem;"></i><span>削除</span></button></div>`;
+                    item.querySelector('.project-item-main').onclick = () => switchNote(note.id);
+                    item.querySelector('.project-options-btn').onclick = (e) => {
+                        e.stopPropagation();
+                        toggleProjectMenu(item);
+                    };
+                    projectList.appendChild(item);
+                });
+                lucide.createIcons();
+            }
+
+            let activeDocumentMenu = null;
+            function toggleProjectMenu(item) {
+                const menu = item.querySelector('.project-options-menu');
+                if (activeDocumentMenu && activeDocumentMenu !== menu) {
+                    activeDocumentMenu.style.display = 'none';
+                }
+                const isShown = menu.style.display === 'block';
+                menu.style.display = isShown ? 'none' : 'block';
+                activeDocumentMenu = isShown ? null : menu;
+            }
+
+            function handleRename(item, noteId) {
+                const titleWrapper = item.querySelector('.project-title-wrapper');
+                const titleSpan = item.querySelector('.project-title');
+                const originalTitle = titleSpan.textContent;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'project-rename-input';
+                input.value = originalTitle;
+                titleWrapper.innerHTML = '';
+                titleWrapper.appendChild(input);
+                input.focus();
+                input.select();
+                const saveRename = async () => {
+                    const newTitle = input.value.trim();
+                    if (newTitle && newTitle !== originalTitle) {
+                        const noteIndex = notes.findIndex(n => n.id === noteId);
+                        if (noteIndex > -1) {
+                            notes[noteIndex].title = newTitle;
+                            notes[noteIndex].updatedAt = new Date();
+                            await dbManager.putNote(notes[noteIndex]);
+                            updateUIForCurrentNote();
+                        }
+                    } else {
+                        renderProjectList();
+                    }
+                };
+                input.onblur = saveRename;
+                input.onkeydown = (e) => {
+                    if (e.key === 'Enter') input.blur();
+                    if (e.key === 'Escape') {
+                        input.value = originalTitle;
+                        input.blur();
+                    }
+                };
+            }
+
+            function applyTheme(theme) {
+                const isDark = theme === 'dark';
+                document.documentElement.classList.toggle('dark', isDark);
+                const sunIcon = document.querySelector('#theme-toggle .lucide-sun');
+                const moonIcon = document.querySelector('#theme-toggle .lucide-moon');
+                if (sunIcon) sunIcon.style.display = isDark ? 'none' : 'block';
+                if (moonIcon) moonIcon.style.display = isDark ? 'block' : 'none';
+            }
+
+            // --- Event Listeners ---
+            document.getElementById('new-note-btn').addEventListener('click', () => createNewNote(false));
+            document.getElementById('modal-close-btn').addEventListener('click', () => toggleModal(false));
+            document.getElementById('stop-sharing-btn').addEventListener('click', stopSharing);
+            document.getElementById('copy-url-btn').addEventListener('click', () => {
+                shareUrlInput.select();
+                document.execCommand('copy');
+            });
+
+            projectList.addEventListener('click', e => {
+                const target = e.target.closest('.project-menu-item');
+                if (!target) return;
+                e.stopPropagation();
+                const action = target.dataset.action;
+                const item = target.closest('.project-item');
+                const noteId = item.dataset.id;
+                toggleProjectMenu(item);
+                if (action === 'rename') {
+                    handleRename(item, noteId);
+                } else if (action === 'delete') {
+                    const note = notes.find(n => n.id === noteId);
+                    if (confirm(`「${note.title || '無題のノート'}」を削除しますか？`)) {
+                        deleteNote(noteId);
+                    }
+                }
+            });
+
+            document.getElementById('export-pdf-btn').addEventListener('click', async () => {
+                const printableArea = document.createElement('div');
+                printableArea.style.padding = '1rem';
+                printableArea.className = 'toastui-editor-contents';
+                printableArea.innerHTML = tuiEditor.getHTML();
+
+                const images = Array.from(printableArea.querySelectorAll('img'));
+                for (const img of images) {
+                    if (img.src.startsWith('syncnote://')) {
+                        const imageId = img.src.split('/').pop();
+                        const image = await dbManager.getImage(imageId);
+                        if (image) img.src = image.data;
+                    }
+                }
+
+                const note = notes.find(n => n.id === currentNoteId);
+                const title = note ? note.title.replace(/[\\/:"*?<>|]/g, '') : 'Untitled Note';
+
+                html2pdf().from(printableArea).set({
+                    margin: 1,
+                    filename: `${title}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
+                    // --- 修正箇所: 長文時に複数ページを生成するための設定を追加 ---
+                    pagebreak: { mode: 'avoid-all' }
+                    // --------------------------------------------------------
+                }).save();
+            });
+
+            document.getElementById('more-actions-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.getElementById('dropdown-menu').classList.toggle('show');
+            });
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                const theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+                localStorage.setItem('syncnote-theme', theme);
+                applyTheme(theme);
+            });
+            const sidebarToggle = () => {
+                document.getElementById('sidebar').classList.toggle('open');
+                document.getElementById('sidebar-overlay').classList.toggle('open');
+            };
+            document.getElementById('mobile-menu-btn').addEventListener('click', sidebarToggle);
+            document.getElementById('sidebar-overlay').addEventListener('click', sidebarToggle);
+            window.addEventListener('click', (e) => {
+                if (!e.target.closest('#more-actions-btn')) {
+                    document.getElementById('dropdown-menu').classList.remove('show');
+                }
+                if (activeDocumentMenu && !e.target.closest('.project-item')) {
+                    activeDocumentMenu.style.display = 'none';
+                    activeDocumentMenu = null;
+                }
+            });
+
+            // --- Init App ---
+            loadApp();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+
+</html>
